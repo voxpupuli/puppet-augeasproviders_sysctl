@@ -126,9 +126,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
 
       # Split this into chunks so that we don't exceed command line limits
       reference_resource_titles.each_slice(30) do |resource_title_slice|
-        sysctl_args << resource_title_slice
-
-        sysctl_output += sysctl(sysctl_args.flatten)
+        sysctl_output += sysctl(sysctl_args + resource_title_slice)
       end
     else
       targets = ['/etc/sysctl.d/*.conf', '/etc/sysctl.conf']
