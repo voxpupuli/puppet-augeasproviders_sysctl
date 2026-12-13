@@ -84,6 +84,7 @@ Puppet::Type.newtype(:sysctl) do
 
     def insync?(is)
       return true unless resource[:persist] == :true
+      return true unless provider.valid_resource?(resource[:name])
 
       super
     end
