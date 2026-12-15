@@ -15,6 +15,7 @@ describe 'Sysctl Tests' do
           '/etc/sysctl.conf'
         end
       end
+
       context 'file based updates' do
         let(:manifest) do
           <<-EOM

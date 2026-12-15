@@ -71,7 +71,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
         # aug.get returns nil when the path is ambiguous (duplicate entries),
         # so match first and read the first occurrence's value. Without this,
         # duplicates are silently skipped here and the resource is later
-        # treated as not persisted on disk — which breaks ensure => absent.
+        # treated as not persisted on disk - which breaks ensure => absent.
         matches = aug.match("$target/#{entry}")
         next if matches.empty?
 
@@ -82,7 +82,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
           ensure: :present,
           persist: :true,
           value: value,
-          target: target
+          target: target,
         }
 
         # Only match comments immediately before the entry and prefixed with
@@ -112,7 +112,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
         resource_dup,
         reference_resource_titles,
         resource_dup[:target],
-        resources
+        resources,
       )
 
       sysctl_args = if Facter.value(:kernel) == 'OpenBSD'
@@ -138,16 +138,16 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
 
         entries = []
         augopen(tmp_res) do |aug|
-          entries = aug.match('$target/*').
-                    delete_if { |x| x.match?(%r{#comment}) }.
-                    map { |x| x.split('/').last }
+          entries = aug.match('$target/*')
+                       .delete_if { |x| x.match?(%r{#comment}) }
+                       .map { |x| x.split('/').last }
         end
 
         collect_augeas_resources(
           tmp_res,
           entries,
           config_file,
-          resources
+          resources,
         )
       end
 
@@ -177,7 +177,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
           ensure: :present,
           value: value,
           apply: :true,
-          persist: :false
+          persist: :false,
         }
 
         newres[:target] = target if target
@@ -243,7 +243,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
       # for entries earlier in the list.
       entries[1..].reverse_each do |entry_path|
         idx = all_children.index(entry_path)
-        if idx && idx > 0
+        if idx && idx.positive?
           prev = all_children[idx - 1]
           if prev.include?('#comment')
             comment_val = aug.get(prev)

@@ -20,7 +20,7 @@ describe provider_class do
       'kernel.sem = 100   13000 11  1200',
       'kernel.sysrq = 0',
       'net.ipv4.conf.default.rp_filter = 1',
-      ''
+      '',
     ].join("\n"))
   end
 
@@ -42,7 +42,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                value: '1',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse(target, 'Sysctl.lns', '
@@ -67,7 +67,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                value: '1',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse(target, 'Sysctl.lns', '
@@ -80,7 +80,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                val: '1',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse(target, 'Sysctl.lns', '
@@ -94,7 +94,7 @@ describe provider_class do
                value: '1',
                comment: 'test',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse(target, 'Sysctl.lns', '
@@ -109,7 +109,7 @@ describe provider_class do
                value: '1',
                comment: 'Für Podman DNS',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -136,7 +136,7 @@ describe provider_class do
                comment: 'test',
                apply: false,
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse(target, 'Sysctl.lns', '
@@ -151,7 +151,7 @@ describe provider_class do
                value: '1',
                apply: false,
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse(target, 'Sysctl.lns', '
@@ -173,7 +173,7 @@ describe provider_class do
                name: 'net.bridge.bridge-nf-call-iptables',
                value: '1',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse(target, 'Sysctl.lns', '
@@ -190,7 +190,7 @@ describe provider_class do
                     name: 'net.bogus',
                     value: '1',
                     target: target,
-                    provider: 'augeas'
+                    provider: 'augeas',
                   ))
 
       expect(txn.any_failed?).not_to be_nil
@@ -249,7 +249,7 @@ describe provider_class do
                name: 'net.bridge.bridge-nf-call-iptables',
                value: '1',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse_filter(target, 'Sysctl.lns', '*[preceding-sibling::#comment[.="Disable netfilter on bridges."]]', '
@@ -271,7 +271,7 @@ describe provider_class do
                value: '150   12000 12  1000',
                apply: true,
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       augparse_filter(target, 'Sysctl.lns', 'kernel.sem', '
@@ -286,7 +286,7 @@ describe provider_class do
                name: 'kernel.sysrq',
                ensure: 'absent',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -307,7 +307,7 @@ describe provider_class do
                  value: '1',
                  apply: true,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -329,7 +329,7 @@ describe provider_class do
                  value: '1',
                  apply: false,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -353,7 +353,7 @@ describe provider_class do
                  value: '1',
                  apply: true,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -375,7 +375,7 @@ describe provider_class do
                  value: '1',
                  apply: false,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -400,7 +400,7 @@ describe provider_class do
                  value: '1',
                  apply: true,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -422,7 +422,7 @@ describe provider_class do
                  value: '1',
                  apply: false,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -447,7 +447,7 @@ describe provider_class do
                  value: '0',
                  apply: true,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -469,7 +469,7 @@ describe provider_class do
                  value: '0',
                  apply: false,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -490,7 +490,7 @@ describe provider_class do
                       name: 'net.ipv4.ip_forward',
                       value: '5',
                       target: target,
-                      provider: 'augeas'
+                      provider: 'augeas',
                     ))
 
         expect(txn.any_failed?).not_to be_nil
@@ -507,7 +507,7 @@ describe provider_class do
                       value: '5',
                       silent: true,
                       target: target,
-                      provider: 'augeas'
+                      provider: 'augeas',
                     ))
 
         expect(txn.any_failed?).to be_nil
@@ -522,7 +522,7 @@ describe provider_class do
                  name: 'kernel.sysrq',
                  comment: 'enables the SysRq feature',
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         aug_open(target, 'Sysctl.lns') do |aug|
@@ -538,7 +538,7 @@ describe provider_class do
                  name: 'kernel.sysrq',
                  comment: '',
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         aug_open(target, 'Sysctl.lns') do |aug|
@@ -561,7 +561,7 @@ describe provider_class do
                  apply: true,
                  target: target,
                  provider: 'augeas',
-                 persist: false
+                 persist: false,
                ))
 
         augparse_filter(target, 'Sysctl.lns', 'net.ipv4.ip_forward', '
@@ -580,7 +580,7 @@ describe provider_class do
                  target: target,
                  provider: 'augeas',
                  persist: false,
-                 comment: 'This is a test'
+                 comment: 'This is a test',
                ))
 
         aug_open(target, 'Sysctl.lns') do |aug|
@@ -604,7 +604,7 @@ describe provider_class do
                  comment: 'test comment',
                  silent: true,
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         aug_open(target, 'Sysctl.lns') do |aug|
@@ -628,7 +628,7 @@ describe provider_class do
                  name: 'net.ipv4.ip_forward',
                  comment: 'test comment',
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
 
         augparse(target, 'Sysctl.lns', '
@@ -684,7 +684,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                value: '2',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -704,7 +704,7 @@ describe provider_class do
                name: 'kernel.sysrq',
                value: '1',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -723,7 +723,7 @@ describe provider_class do
                name: 'net.ipv4.conf.default.rp_filter',
                value: '0',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -745,7 +745,7 @@ describe provider_class do
                value: '3',
                comment: 'updated via puppet',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -765,7 +765,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                comment: 'new comment after dedup',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -784,7 +784,7 @@ describe provider_class do
                name: 'kernel.sysrq',
                ensure: 'absent',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -802,7 +802,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                ensure: 'absent',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -826,7 +826,7 @@ describe provider_class do
                value: '9',
                target: target,
                provider: 'augeas',
-               persist: false
+               persist: false,
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -847,7 +847,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                value: '5',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -856,7 +856,7 @@ describe provider_class do
         # The real managed comment (immediately before the kept entry) survives
         expect(aug.match("#comment[. = 'net.ipv4.ip_forward: real managed comment']")).not_to eq([])
         # Floating comments are NOT removed (they're not preceding any entry)
-        # This is expected — cleanup_duplicates only removes comments that
+        # This is expected - cleanup_duplicates only removes comments that
         # immediately precede a duplicate entry being deleted
         expect(aug.match("#comment[. = 'net.ipv4.ip_forward: orphaned managed comment with no entry below']")).not_to eq([])
       end
@@ -874,7 +874,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                value: '5',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -896,7 +896,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                ensure: 'absent',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -917,7 +917,7 @@ describe provider_class do
                name: 'net.ipv4.ip_forward',
                value: '4',
                target: target,
-               provider: 'augeas'
+               provider: 'augeas',
              ))
 
       aug_open(target, 'Sysctl.lns') do |aug|
@@ -934,15 +934,16 @@ describe provider_class do
   context 'with duplicates having no comments, but comment_text is set to foo' do
     let(:tmptarget) { aug_fixture('duplicates_no_comments') }
     let(:target) { tmptarget.path }
+
     it 'removes duplicates and adds a comment to the first match' do
-      mock_sysctl_update('net.ipv4.ip_forward','0','0')
+      mock_sysctl_update('net.ipv4.ip_forward', '0', '0')
       apply!(Puppet::Type.type(:sysctl).new(
                name: 'net.ipv4.ip_forward',
                value: '0',
                target: target,
                comment: 'foo',
-               provider: 'augeas'
-            ))
+               provider: 'augeas',
+             ))
       aug_open(target, 'Sysctl.lns') do |aug|
         expect(aug.match('net.ipv4.ip_forward').length).to eq(1)
         expect(aug.get('net.ipv4.ip_forward')).to eq('0')
@@ -961,7 +962,7 @@ describe provider_class do
                  name: 'net.ipv4.ip_forward',
                  value: '1',
                  target: target,
-                 provider: 'augeas'
+                 provider: 'augeas',
                ))
       end.to raise_error(%r{target})
     end
