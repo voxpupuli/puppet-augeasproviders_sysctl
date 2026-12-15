@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 require 'spec_helper_acceptance'
 
 test_name 'Augeasproviders Sysctl'
@@ -15,6 +17,7 @@ describe 'Sysctl Tests' do
           '/etc/sysctl.conf'
         end
       end
+
       context 'file based updates' do
         let(:manifest) do
           <<-EOM
