@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Manages sysctl entries
 #
 # Copyright (c) 2012 Dominic Cleal
@@ -57,9 +59,7 @@ Puppet::Type.newtype(:sysctl) do
   newproperty(:val) do
     desc "An alias for 'value'. Maintains interface compatibility with the traditional ParsedFile sysctl provider. If both are set, 'value' will take precedence over 'val'."
 
-    munge do |val|
-      val.to_s
-    end
+    munge(&:to_s)
 
     include SysctlValueSync
   end
@@ -67,9 +67,7 @@ Puppet::Type.newtype(:sysctl) do
   newproperty(:value) do
     desc 'Value to change the setting to. Settings with multiple values (such as net.ipv4.tcp_mem) are represented as a single whitespace separated string.'
 
-    munge do |val|
-      val.to_s
-    end
+    munge(&:to_s)
 
     include SysctlValueSync
   end

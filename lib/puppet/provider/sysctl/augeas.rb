@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 # Alternative Augeas-based provider for sysctl type
 #
 # Copyright (c) 2012 Dominic Cleal
@@ -186,14 +188,14 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
       end
     end
 
-    resources.map { |x| x = new(x) }
+    resources.map { |x| new(x) }
   end
 
   def self.prefetch(resources)
     # We need to pass a reference resource so that the proper target is in
     # scope.
     instances(resources).each do |prov|
-      if resource = resources[prov.name]
+      if (resource = resources[prov.name])
         resource.provider = prov
       end
     end
@@ -243,7 +245,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
       # for entries earlier in the list.
       entries[1..].reverse_each do |entry_path|
         idx = all_children.index(entry_path)
-        if idx && idx.positive?
+        if idx&.positive?
           prev = all_children[idx - 1]
           if prev.include?('#comment')
             comment_val = aug.get(prev)
@@ -339,7 +341,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
 
   define_aug_method(:comment) do |aug, resource|
     comment = utf8(aug.get("$target/#comment[following-sibling::*[1][self::#{resource[:name]}]][. =~ regexp('#{resource[:name]}:.*')]"))
-    comment.sub!(%r{^#{resource[:name]}:\s*}, '') if comment
+    comment&.sub!(%r{^#{resource[:name]}:\s*}, '')
     comment || ''
   end
 
