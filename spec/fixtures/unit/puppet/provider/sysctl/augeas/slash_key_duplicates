@@ -1,0 +1,5 @@
+# net.ipv4.conf.bond0/1000.rp_filter: first managed comment
+net.ipv4.conf.bond0/1000.rp_filter = 1
+# net.ipv4.conf.bond0/1000.rp_filter: second managed comment
+net.ipv4.conf.bond0/1000.rp_filter = 1
+net.ipv4.conf.bond0/1001.rp_filter = 1
