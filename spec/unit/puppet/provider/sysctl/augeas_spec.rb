@@ -952,6 +952,229 @@ describe provider_class do
     end
   end
 
+  # Keys for VLAN interfaces carry a slash where the interface name has a dot,
+  # e.g. bond0.1000 is written as net.ipv4.conf.bond0/1000.rp_filter. Augeas
+  # needs the slash escaped in path expressions, and the Sysctl lens must be
+  # able to parse it (Augeas 1.14.0 or later).
+  describe '.aug_escape' do
+    it 'escapes a slash in the middle of a key' do
+      expect(provider_class.aug_escape('net.ipv4.conf.bond0/1000.rp_filter')).to eq('net.ipv4.conf.bond0\/1000.rp_filter')
+    end
+
+    it 'escapes every slash' do
+      expect(provider_class.aug_escape('net/ipv4/conf')).to eq('net\/ipv4\/conf')
+    end
+
+    it 'leaves keys without a slash unchanged' do
+      expect(provider_class.aug_escape('net.ipv4.ip_forward')).to eq('net.ipv4.ip_forward')
+    end
+
+    # instances builds a temporary resource without a name
+    it 'treats a missing name as an empty string' do
+      expect(provider_class.aug_escape(nil)).to eq('')
+    end
+  end
+
+  context 'with a slash in the key' do
+    let(:key) { 'net.ipv4.conf.bond0/1000.rp_filter' }
+    # The key as it is written in an Augeas path expression
+    let(:aug_key) { 'net.ipv4.conf.bond0\/1000.rp_filter' }
+    let(:other_aug_key) { 'net.ipv4.conf.bond0\/1001.rp_filter' }
+
+    context 'with empty file' do
+      let(:tmptarget) { aug_fixture('empty') }
+      let(:target) { tmptarget.path }
+
+      it 'creates the entry' do
+        mock_sysctl_update(key, '0', '1')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 value: '1',
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        augparse(target, 'Sysctl.lns', '
+          { "net.ipv4.conf.bond0/1000.rp_filter" = "1" }
+        ')
+
+        aug_open(target, 'Sysctl.lns') do |aug|
+          # An unescaped path would have created a nested node instead
+          expect(aug.match('net.ipv4.conf.bond0')).to eq([])
+        end
+      end
+
+      it 'creates the entry with a comment' do
+        mock_sysctl_update(key, '0', '1')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 value: '1',
+                 comment: 'VLAN 1000',
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        augparse(target, 'Sysctl.lns', '
+          { "#comment" = "net.ipv4.conf.bond0/1000.rp_filter: VLAN 1000" }
+          { "net.ipv4.conf.bond0/1000.rp_filter" = "1" }
+        ')
+      end
+    end
+
+    context 'with an existing entry' do
+      let(:tmptarget) { aug_fixture('slash_key') }
+      let(:target) { tmptarget.path }
+
+      it 'lists instances with the full key and comment' do
+        allow(provider_class).to receive(:target).and_return(target)
+
+        inst = provider_class.instances.to_h do |p|
+          [p.get(:name), { ensure: p.get(:ensure), value: p.get(:value), comment: p.get(:comment) }]
+        end
+
+        expect(inst).to include(key => { ensure: :present, value: '1', comment: 'VLAN 1000' })
+        expect(inst).to include('net.ipv4.conf.bond0/1001.rp_filter' => { ensure: :present, value: '1', comment: :absent })
+        # The key must not be cut at the slash
+        expect(inst.keys).not_to include('1000.rp_filter')
+      end
+
+      it 'updates the value and leaves other entries alone' do
+        mock_sysctl_update(key, '1', '0')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 value: '0',
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        aug_open(target, 'Sysctl.lns') do |aug|
+          expect(aug.match(aug_key).length).to eq(1)
+          expect(aug.get(aug_key)).to eq('0')
+          expect(aug.get(other_aug_key)).to eq('1')
+          expect(aug.get('kernel.sysrq')).to eq('0')
+          expect(aug.match('net.ipv4.conf.bond0')).to eq([])
+          expect(aug.match("#comment[. = '#{key}: VLAN 1000']")).not_to eq([])
+        end
+      end
+
+      it 'makes no change when the value is already set' do
+        mock_sysctl_noop(key, '1')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 value: '1',
+                 apply: false,
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        aug_open(target, 'Sysctl.lns') do |aug|
+          expect(aug.match(aug_key).length).to eq(1)
+          expect(aug.get(aug_key)).to eq('1')
+          expect(aug.match("#comment[. = '#{key}: VLAN 1000']").length).to eq(1)
+        end
+
+        expect(@logs.first).to be_nil
+      end
+
+      it 'changes the managed comment' do
+        mock_sysctl_noop(key, '1')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 comment: 'VLAN 1000 uplink',
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        aug_open(target, 'Sysctl.lns') do |aug|
+          expect(aug.match("#comment[. = '#{key}: VLAN 1000 uplink']").length).to eq(1)
+          expect(aug.match("#comment[. = '#{key}: VLAN 1000']")).to eq([])
+          expect(aug.get(aug_key)).to eq('1')
+        end
+      end
+
+      it 'removes the managed comment' do
+        mock_sysctl_noop(key, '1')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 comment: '',
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        aug_open(target, 'Sysctl.lns') do |aug|
+          expect(aug.match("#comment[. = '#{key}: VLAN 1000']")).to eq([])
+          expect(aug.match("#comment[. =~ regexp('VLAN interface settings.*')]")).not_to eq([])
+          expect(aug.get(aug_key)).to eq('1')
+        end
+      end
+
+      it 'deletes the entry and its managed comment only' do
+        mock_sysctl_noop(key, '1')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 ensure: 'absent',
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        aug_open(target, 'Sysctl.lns') do |aug|
+          expect(aug.match(aug_key)).to eq([])
+          expect(aug.match("#comment[. = '#{key}: VLAN 1000']")).to eq([])
+          expect(aug.get(other_aug_key)).to eq('1')
+          expect(aug.get('kernel.sysrq')).to eq('0')
+        end
+      end
+    end
+
+    context 'with duplicate entries' do
+      let(:tmptarget) { aug_fixture('slash_key_duplicates') }
+      let(:target) { tmptarget.path }
+
+      it 'removes the duplicate and its managed comment when updating' do
+        mock_sysctl_update(key, '1', '0')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 value: '0',
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        aug_open(target, 'Sysctl.lns') do |aug|
+          expect(aug.match(aug_key).length).to eq(1)
+          expect(aug.get(aug_key)).to eq('0')
+          expect(aug.match("#comment[. = '#{key}: first managed comment']")).not_to eq([])
+          expect(aug.match("#comment[. = '#{key}: second managed comment']")).to eq([])
+          expect(aug.get(other_aug_key)).to eq('1')
+        end
+      end
+
+      it 'removes all entries and managed comments on destroy' do
+        mock_sysctl_noop(key, '1')
+
+        apply!(Puppet::Type.type(:sysctl).new(
+                 name: key,
+                 ensure: 'absent',
+                 target: target,
+                 provider: 'augeas',
+               ))
+
+        aug_open(target, 'Sysctl.lns') do |aug|
+          expect(aug.match(aug_key)).to eq([])
+          expect(aug.match("#comment[. =~ regexp('.*managed comment')]")).to eq([])
+          expect(aug.get(other_aug_key)).to eq('1')
+        end
+      end
+    end
+  end
+
   context 'with broken file' do
     let(:tmptarget) { aug_fixture('broken') }
     let(:target) { tmptarget.path }

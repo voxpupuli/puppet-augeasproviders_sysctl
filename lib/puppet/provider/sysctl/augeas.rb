@@ -24,7 +24,15 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
   optional_commands sysctl: 'sysctl'
 
   resource_path do |resource|
-    "$target/#{resource[:name]}"
+    "$target/#{aug_escape(resource[:name])}"
+  end
+
+  # Augeas path expressions treat '/' as a separator, so a key such as
+  # net.ipv4.conf.bond0/1000.rp_filter must be escaped before it is used in a
+  # path expression. The node label in the tree stays the raw key, so the
+  # label argument of aug.insert is not a path and must not be escaped.
+  def self.aug_escape(name)
+    name.to_s.gsub('/') { '\\/' }
   end
 
   def self.sysctl_set(key, value, silent = false)
@@ -46,12 +54,13 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
   # Set or remove a managed comment for a sysctl entry. Used by both
   # cleanup_duplicates and the comment= property setter.
   def self.set_managed_comment(aug, name, comment_text)
-    cmtnode = "$target/#comment[following-sibling::*[1][self::#{name}]][. =~ regexp('#{Regexp.escape(name)}:.*')]"
+    escaped_name = aug_escape(name)
+    cmtnode = "$target/#comment[following-sibling::*[1][self::#{escaped_name}]][. =~ regexp('#{Regexp.escape(name)}:.*')]"
     if comment_text.empty?
       aug.rm(cmtnode)
     else
-      aug.insert("$target/#{name}", '#comment', true) if aug.match(cmtnode).empty?
-      aug.set("$target/#comment[following-sibling::*[1][self::#{name}]]",
+      aug.insert("$target/#{escaped_name}", '#comment', true) if aug.match(cmtnode).empty?
+      aug.set("$target/#comment[following-sibling::*[1][self::#{escaped_name}]]",
               "#{name}: #{comment_text}")
     end
   end
@@ -74,7 +83,8 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
         # so match first and read the first occurrence's value. Without this,
         # duplicates are silently skipped here and the resource is later
         # treated as not persisted on disk - which breaks ensure => absent.
-        matches = aug.match("$target/#{entry}")
+        escaped_entry = aug_escape(entry)
+        matches = aug.match("$target/#{escaped_entry}")
         next if matches.empty?
 
         value = aug.get(matches.first)
@@ -89,7 +99,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
 
         # Only match comments immediately before the entry and prefixed with
         # the sysctl name
-        cmtnode = aug.match("$target/#comment[following-sibling::*[1][self::#{entry}]]")
+        cmtnode = aug.match("$target/#comment[following-sibling::*[1][self::#{escaped_entry}]]")
         unless cmtnode.empty?
           comment = utf8(aug.get(cmtnode[0]))
           resource[:comment] = comment.sub(%r{^#{resource[:name]}:\s*}, '') if comment.match(%r{#{resource[:name]}:})
@@ -140,9 +150,15 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
 
         entries = []
         augopen(tmp_res) do |aug|
+          # Each match is a full path such as
+          #   /files/etc/sysctl.conf/net.ipv4.conf.bond0\/1000.rp_filter
+          # where a '/' inside a key is escaped as '\/'. Take the last path
+          # segment by splitting only on a '/' that is not preceded by a
+          # backslash ((?<!\\) is a negative lookbehind), then unescape '\/'
+          # so that the key matches the resource name and the sysctl key.
           entries = aug.match('$target/*')
                        .delete_if { |x| x.match?(%r{#comment}) }
-                       .map { |x| x.split('/').last }
+                       .map { |x| x.split(%r{(?<!\\)/}).last.gsub('\\/', '/') }
         end
 
         collect_augeas_resources(
@@ -233,7 +249,8 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
     exists = false
 
     augopen! do |aug|
-      entries = aug.match("$target/#{resource[:name]}")
+      escaped_name = self.class.aug_escape(resource[:name])
+      entries = aug.match("$target/#{escaped_name}")
       exists = !entries.empty?
       next if entries.length <= 1
 
@@ -268,7 +285,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
 
       # Re-apply value (ambiguous aug.set was a no-op before cleanup)
       value = resource[:value] || resource[:val]
-      aug.set("$target/#{resource[:name]}", value) if value
+      aug.set("$target/#{escaped_name}", value) if value
 
       # Re-apply comment (property setter was a no-op due to ambiguity)
       self.class.set_managed_comment(aug, resource[:name], resource[:comment]) if resource[:comment]
@@ -317,11 +334,12 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
   end
 
   define_aug_method!(:destroy) do |aug, resource|
+    escaped_name = aug_escape(resource[:name])
     loop do
-      break if aug.match("$target/#{resource[:name]}").empty?
+      break if aug.match("$target/#{escaped_name}").empty?
 
-      aug.rm("$target/#comment[following-sibling::*[1][self::#{resource[:name]}]][. =~ regexp('#{Regexp.escape(resource[:name])}:.*')]")
-      aug.rm("$target/#{resource[:name]}")
+      aug.rm("$target/#comment[following-sibling::*[1][self::#{escaped_name}]][. =~ regexp('#{Regexp.escape(resource[:name])}:.*')]")
+      aug.rm("$target/#{escaped_name}")
     end
   end
 
@@ -340,7 +358,7 @@ Puppet::Type.type(:sysctl).provide(:augeas, parent: Puppet::Type.type(:augeaspro
   alias_method :val=, :value=
 
   define_aug_method(:comment) do |aug, resource|
-    comment = utf8(aug.get("$target/#comment[following-sibling::*[1][self::#{resource[:name]}]][. =~ regexp('#{resource[:name]}:.*')]"))
+    comment = utf8(aug.get("$target/#comment[following-sibling::*[1][self::#{aug_escape(resource[:name])}]][. =~ regexp('#{resource[:name]}:.*')]"))
     comment&.sub!(%r{^#{resource[:name]}:\s*}, '')
     comment || ''
   end

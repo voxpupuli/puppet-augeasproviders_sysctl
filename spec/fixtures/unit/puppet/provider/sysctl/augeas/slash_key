@@ -1,0 +1,5 @@
+# VLAN interface settings, the slash is part of the interface name (bond0.1000)
+# net.ipv4.conf.bond0/1000.rp_filter: VLAN 1000
+net.ipv4.conf.bond0/1000.rp_filter = 1
+net.ipv4.conf.bond0/1001.rp_filter = 1
+kernel.sysrq = 0
